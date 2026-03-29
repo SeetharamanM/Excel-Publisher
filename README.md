@@ -23,11 +23,14 @@ A Streamlit-based web app for uploading Excel files (.xlsx/.xls), browsing sheet
 
 1. Clone or copy the repository.
 2. Create and activate a virtual environment (recommended):
+
    ```powershell
    python -m venv venv
    .\venv\Scripts\Activate
    ```
+
 3. Install dependencies:
+
    ```powershell
    pip install -r requirements.txt
    ```
