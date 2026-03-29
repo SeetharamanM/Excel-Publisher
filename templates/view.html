@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Sheets in uploaded file</h2>
+<ul class="list-group">
+    {% for s in sheets %}
+    <li class="list-group-item">
+        <a href="{{ url_for('view_sheet', file_id=file_id, sheet=s) }}">{{ s }}</a>
+    </li>
+    {% endfor %}
+</ul>
+{% endblock %}

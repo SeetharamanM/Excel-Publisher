@@ -1,0 +1,230 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+.table {
+    table-layout: fixed;
+    width: auto;
+    min-width: 100%;
+}
+.table th, .table td {
+    max-width: 300px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+}
+.table td:hover {
+    overflow: visible;
+    white-space: normal;
+    background-color: #fff;
+    z-index: 1;
+    position: relative;
+    box-shadow: 0 0 5px rgba(0,0,0,0.2);
+}
+.table th {
+    min-width: 120px;
+}
+/* Special handling for Land Owners column */
+.table th:contains("Land Owners"),
+.table th[data-column="Land Owners"] {
+    min-width: 200px;
+}
+</style>
+
+<h2>Sheet: {{ sheet }}</h2>
+
+<!-- Select Columns for Sum Tiles -->
+{% if numeric_cols %}
+<form method="GET" class="mb-2">
+    <input type="hidden" name="search" value="{{ search_term }}">
+    <input type="hidden" name="filter_col" value="{{ filter_col }}">
+    <input type="hidden" name="filter_val" value="{{ filter_val }}">
+    <div class="row g-2 align-items-center mb-2">
+        <div class="col-auto">
+            <label class="form-label mb-0 fw-bold">Sum tiles:</label>
+        </div>
+        <div class="col">
+            <select name="sum_cols" id="sum_cols" class="form-select" multiple size="1" style="min-width: 200px; height: auto;" onchange="this.form.submit()">
+                {% for col in numeric_cols %}
+                <option value="{{col}}" {% if col in sum_cols %}selected{% endif %}>{{col}}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-auto">
+            <small class="text-muted">Ctrl+Click to select multiple</small>
+        </div>
+        {% if sum_cols %}
+        <div class="col-auto">
+            <a href="{{ url_for('view_sheet', file_id=file_id, sheet=sheet, search=search_term, filter_col=filter_col, filter_val=filter_val) }}" class="btn btn-outline-secondary btn-sm">Clear Selection</a>
+        </div>
+        {% endif %}
+    </div>
+</form>
+
+<!-- Sum Tiles for Numeric Columns -->
+{% if numeric_sums %}
+<div class="row mb-4">
+    {% for col, sum_val in numeric_sums.items() %}
+    <div class="col-md-3 mb-2">
+        <div class="card bg-light">
+            <div class="card-body text-center">
+                <h6 class="card-title text-muted mb-1">{{ col }}</h6>
+                <h4 class="card-text text-primary mb-0">{{ "{:,.2f}".format(sum_val) if sum_val == sum_val|int else "{:,.0f}".format(sum_val) }}</h4>
+                <small class="text-muted">Sum</small>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endif %}
+
+<!-- Search and Filter Forms -->
+<div class="row mb-3">
+    <!-- Search Form -->
+    <div class="col-md-6">
+        <form method="GET" class="mb-2">
+            <input type="hidden" name="filter_col" value="{{ filter_col }}">
+            <input type="hidden" name="filter_val" value="{{ filter_val }}">
+            {% for col in sum_cols %}
+            <input type="hidden" name="sum_cols" value="{{ col }}">
+            {% endfor %}
+            <div class="row g-2 align-items-center">
+                <div class="col-auto">
+                    <label for="search" class="form-label mb-0">Search:</label>
+                </div>
+                <div class="col">
+                    <input type="text" name="search" id="search" class="form-control" value="{{ search_term }}" placeholder="Search...">
+                </div>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-primary">Search</button>
+                </div>
+                {% if search_term %}
+                <div class="col-auto">
+                    <a href="{{ url_for('view_sheet', file_id=file_id, sheet=sheet, filter_col=filter_col, filter_val=filter_val) }}" class="btn btn-outline-secondary">Clear</a>
+                </div>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+    
+    <!-- Column Filter Form -->
+    <div class="col-md-6">
+        <form method="GET" class="mb-2">
+            <input type="hidden" name="search" value="{{ search_term }}">
+            {% for col in sum_cols %}
+            <input type="hidden" name="sum_cols" value="{{ col }}">
+            {% endfor %}
+            <div class="row g-2 align-items-center">
+                <div class="col-auto">
+                    <label for="filter_col" class="form-label mb-0">Filter:</label>
+                </div>
+                <div class="col-auto">
+                    <select name="filter_col" id="filter_col" class="form-select" onchange="this.form.submit()">
+                        <option value="">Select column...</option>
+                        {% for col in columns %}
+                        <option value="{{col}}" {% if filter_col==col %}selected{% endif %}>{{col}}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% if filter_col %}
+                <div class="col-auto">
+                    <select name="filter_val" id="filter_val" class="form-select" onchange="this.form.submit()">
+                        <option value="">Select value...</option>
+                        {% for val in filter_values %}
+                        <option value="{{val}}" {% if filter_val|string == val|string %}selected{% endif %}>{{val}}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-auto">
+                    <a href="{{ url_for('view_sheet', file_id=file_id, sheet=sheet, search=search_term) }}" class="btn btn-outline-secondary">Clear Filter</a>
+                </div>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<form method="POST">
+    <input type="hidden" name="search" value="{{ search_term }}">
+    <input type="hidden" name="filter_col" value="{{ filter_col }}">
+    <input type="hidden" name="filter_val" value="{{ filter_val }}">
+    {% for col in sum_cols %}
+    <input type="hidden" name="sum_cols" value="{{ col }}">
+    {% endfor %}
+    <div class="row mb-3">
+        <div class="col-auto">
+            <label for="group_col" class="form-label">Group by column:</label>
+        </div>
+        <div class="col-auto">
+            <select name="group_col" id="group_col" class="form-select">
+                <option value="">Choose...</option>
+                {% for col in columns %}
+                <option value="{{col}}" {% if group_col==col %}selected{% endif %}>{{col}}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-secondary">Group</button>
+        </div>
+    </div>
+</form>
+
+{% if grouped %}
+<div class="accordion mb-3" id="groupedAccordion">
+    <h3>Grouped Results</h3>
+    {% for key, rows in grouped.items() %}
+    <div class="accordion-item">
+        <h2 class="accordion-header">
+            <button class="accordion-button {% if not loop.first %}collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ loop.index }}">
+                {{ key }} ({{ rows|length }} rows)
+            </button>
+        </h2>
+        <div id="collapse{{ loop.index }}" class="accordion-collapse collapse {% if loop.first %}show{% endif %}" data-bs-parent="#groupedAccordion">
+            <div class="accordion-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-sm mb-0">
+                        <thead>
+                            <tr>
+                                {% for c in columns %}
+                                <th>{{ c }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for r in rows %}
+                            <tr>
+                            {% for c in columns %}
+                                <td>{{ r[c] }}</td>
+                            {% endfor %}
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="accordion mb-3" id="tableAccordion">
+    <div class="accordion-item">
+        <h2 class="accordion-header">
+            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTable">
+                Data Table
+            </button>
+        </h2>
+        <div id="collapseTable" class="accordion-collapse collapse show" data-bs-parent="#tableAccordion">
+            <div class="accordion-body p-0">
+                <div class="table-responsive">
+                    {{ table_html | safe }}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<a href="{{ url_for('view', file_id=file_id) }}" class="btn btn-link mt-3">Back to sheets</a>
+{% endblock %}
